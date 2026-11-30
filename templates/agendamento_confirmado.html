@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Agendamento Confirmado — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow" style="color: #29734e;">✅ Agendamento Realizado!</p>
+    <h1>Horário Reservado com Sucesso</h1>
+    <p class="sub">Seu corte de cabelo está garantido no sistema. Notifique o barbeiro pelo WhatsApp para acompanhamento.</p>
+  </div>
+</header>
+
+<div style="max-width: 580px; margin: 0 auto;">
+  <section class="panel padded" style="text-align: center;">
+    
+    <!-- Top banner -->
+    <div style="background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;">🎉</div>
+      <h2 style="font-size: 1.35rem; margin-bottom: 0.35rem; color: #1b5e20; font-weight: 800;">Tudo certo, {{ agendamento.cliente_nome }}!</h2>
+      <p style="color: #2e7d32; margin: 0; font-size: 0.95rem; font-weight: 600;">Seu agendamento foi registrado com sucesso na {{ config.nome_barbearia }}.</p>
+    </div>
+
+    <!-- Resumo da Reserva Card -->
+    <div style="background: #ffffff; border: 2px solid #e3b557; border-radius: 12px; padding: 1.5rem; text-align: left; margin-bottom: 1.5rem; box-shadow: 0 4px 14px rgba(0,0,0,0.05);">
+      <h3 style="font-size: 1.1rem; color: #9a6e1a; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 800; border-bottom: 1px solid #f0f0f0; padding-bottom: 0.5rem;">Resumo da Reserva</h3>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Serviço</span>
+          <strong style="color: #101815; font-size: 1.15rem; font-weight: 800; display: block; margin-top: 2px;">{{ agendamento.servico_nome }}</strong>
+        </div>
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Barbeiro</span>
+          <strong style="color: #101815; font-size: 1.15rem; font-weight: 800; display: block; margin-top: 2px;">{{ agendamento.barbeiro_nome }}</strong>
+        </div>
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Data</span>
+          <strong style="color: #101815; font-size: 1.2rem; font-weight: 800; display: block; margin-top: 2px;">{{ agendamento.data|data_br }}</strong>
+        </div>
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Horário</span>
+          <strong style="color: #101815; font-size: 1.2rem; font-weight: 800; display: block; margin-top: 2px;">{{ agendamento.hora }}</strong>
+        </div>
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Duração</span>
+          <span style="color: #101815; font-size: 1.05rem; font-weight: 700; display: block; margin-top: 2px;">{{ agendamento.duracao_minutos }} min</span>
+        </div>
+        <div>
+          <span style="color: #5c6862; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; display: block;">Valor Total</span>
+          <strong style="color: #bc8f36; font-size: 1.25rem; font-weight: 800; display: block; margin-top: 2px;">{{ agendamento.preco|brl }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- WhatsApp Box -->
+    <div style="background: #f0fdf4; border: 2px solid #86efac; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; text-align: center;">
+      <h3 style="font-size: 1.1rem; color: #15803d; margin-bottom: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 800;">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="#25D366"><path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.764.459 3.486 1.333 5.003L2 22l5.129-1.343c1.464.798 3.116 1.218 4.88 1.218h.004c5.503 0 9.987-4.479 9.988-9.985 0-2.667-1.04-5.174-2.929-7.062C17.184 3.04 14.68 2 12.012 2zm5.748 14.123c-.237.669-1.383 1.278-1.916 1.344-.492.062-1.134.088-3.264-.783-2.723-1.114-4.472-3.882-4.607-4.062-.136-.181-1.101-1.466-1.101-2.795 0-1.328.694-1.982.942-2.247.247-.266.541-.332.721-.332.181 0 .362.002.519.01.166.008.388-.063.608.463.226.541.769 1.874.836 2.01.068.136.113.294.023.473-.09.181-.136.294-.271.453-.136.159-.286.356-.408.477-.136.136-.278.283-.12.555.158.271.704 1.163 1.512 1.882 1.04.927 1.918 1.213 2.19 1.348.271.136.43.113.588-.068.158-.181.678-.792.859-1.063.181-.271.362-.226.603-.136.242.09 1.536.724 1.799.855.263.136.438.204.505.317.067.113.067.659-.17 1.328z"/></svg>
+        Notificar Barbeiro pelo WhatsApp
+      </h3>
+      <p style="font-size: 0.92rem; color: #166534; margin-bottom: 1.25rem; font-weight: 500;">
+        Clique no botão abaixo para enviar a confirmação da marcação diretamente para o WhatsApp do barbeiro <strong>{{ agendamento.barbeiro_nome }}</strong>.
+      </p>
+      <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="primary" style="background: #25D366; color: #ffffff; font-weight: 800; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 1rem; font-size: 1.1rem; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.4); text-decoration: none; border-radius: 10px;">
+        💬 Enviar Mensagem no WhatsApp
+      </a>
+    </div>
+
+    <div class="form-actions full" style="justify-content: center;">
+      <a class="secondary" href="{{ url_for('cliente_dashboard') }}">Voltar para Meus Agendamentos</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

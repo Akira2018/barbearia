@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ cliente.nome }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Cliente</p>
+    <h1>{{ cliente.nome }}</h1>
+    <p class="sub">{{ cliente.telefone or 'Sem telefone' }}{% if cliente.email %} · {{ cliente.email }}{% endif %}</p>
+  </div>
+  <div class="toolbar">
+    <a class="secondary" href="{{ url_for('clientes') }}">Lista</a>
+    <a class="secondary" href="{{ url_for('cliente_editar', cliente_id=cliente.id) }}">Editar</a>
+    <a class="primary" href="{{ url_for('agendamento_novo', cliente_id=cliente.id) }}">Agendar</a>
+  </div>
+</header>
+
+<div class="bottom">
+  <section class="panel upcoming">
+    <h2>Histórico de agendamentos</h2>
+    {% if historico %}
+      {% for a in historico %}
+        <a class="client" href="{{ url_for('agendamento_editar', agendamento_id=a.id) }}">
+          <div class="avatar">{{ a.hora[:2] }}</div>
+          <div>
+            <b>{{ a.data|data_br }} às {{ a.hora }}</b>
+            <small>{{ a.servico_nome }} · {{ a.barbeiro_nome }}</small>
+          </div>
+          <span class="badge {{ a.status }}">{{ status_labels[a.status] }}</span>
+        </a>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Ainda não há agendamentos para este cliente.</p>
+    {% endif %}
+  </section>
+  <aside class="panel tips">
+    <h2>Observações</h2>
+    <p class="muted">{{ cliente.observacoes or 'Nenhuma observação cadastrada.' }}</p>
+    <form method="post" action="{{ url_for('cliente_excluir', cliente_id=cliente.id) }}" style="margin-top:22px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="danger-btn" type="submit" onclick="return confirm('Excluir este cliente? Só é possível se não houver agendamentos.')">Excluir cliente</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

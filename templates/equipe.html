@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Equipe e Usuários — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Gestão de Usuários</p>
+    <h1>Equipe & Administradores</h1>
+    <p class="sub">Cadastre e gerencie o acesso de Proprietários, Barbeiros e Administradores do Sistema.</p>
+  </div>
+</header>
+
+<div class="split">
+  <section class="panel padded">
+    <h2>{% if editar %}Editar usuário{% else %}Novo usuário{% endif %}</h2>
+    <form method="post" class="form-grid" style="margin-top:16px" action="{% if editar %}{{ url_for('barbeiro_editar', barbeiro_id=editar.id) }}{% else %}{{ url_for('equipe') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      
+      <div class="field full">
+        <label for="nome">Nome Completo</label>
+        <input id="nome" name="nome" required minlength="2" value="{{ editar.nome if editar else '' }}" placeholder="Nome do usuário">
+      </div>
+      
+      <div class="field full">
+        <label for="is_superadmin">Perfil de Acesso / Permissão</label>
+        <select id="is_superadmin" name="is_superadmin" required>
+          <option value="0" {{ 'selected' if not (editar and editar.is_superadmin) else '' }}>Proprietário / Barbeiro (Acesso total exceto Backups e Gestão de Usuários)</option>
+          <option value="1" {{ 'selected' if (editar and editar.is_superadmin) else '' }}>Administrador do Sistema (Acesso Total + Backups + Cadastro de Usuários)</option>
+        </select>
+      </div>
+
+      <div class="field full">
+        <label for="especialidade">Especialidade / Cargo</label>
+        <input id="especialidade" name="especialidade" value="{{ editar.especialidade if editar else '' }}" placeholder="ex: Proprietário, Master Barber, Administrador">
+      </div>
+
+      <div class="field">
+        <label for="telefone">Telefone (WhatsApp)</label>
+        <input id="telefone" name="telefone" value="{{ editar.telefone if editar else '' }}" placeholder="ex: 14997349798">
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail (Login)</label>
+        <input id="email" name="email" type="email" value="{{ editar.email if editar else '' }}" placeholder="usuario@email.com">
+      </div>
+
+      <div class="field full">
+        <label for="senha">Senha de Acesso {% if editar %}<small style="color: var(--text-muted); font-weight: normal;">(deixe em branco para manter a atual)</small>{% endif %}</label>
+        <input id="senha" name="senha" type="password" placeholder="{% if editar %}Nova senha (opcional){% else %}Senha inicial (padrão: 123456){% endif %}">
+      </div>
+
+      {% if editar %}
+      <div class="field full">
+        <label for="ativo">Situação</label>
+        <select id="ativo" name="ativo">
+          <option value="1" {{ 'selected' if editar.ativo else '' }}>Ativo</option>
+          <option value="0" {{ 'selected' if not editar.ativo else '' }}>Inativo</option>
+        </select>
+      </div>
+      {% endif %}
+      
+      <div class="form-actions full" style="margin-top: 1rem; display: flex; gap: 10px; flex-direction: row; align-items: center;">
+        <button class="primary" type="submit" style="flex: 2; justify-content: center; text-align: center;">Salvar</button>
+        {% if editar %}<a class="secondary" href="{{ url_for('equipe') }}" style="flex: 1; justify-content: center; text-align: center;">Cancelar</a>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Usuário</th>
+            <th>Função</th>
+            <th>Contato / Login</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in barbeiros %}
+          <tr>
+            <td>
+              <b>{{ b.nome }}</b>
+              <div style="margin-top: 3px;">
+                {% if b.is_superadmin %}
+                  <span class="badge" style="background: #fff4cf; color: #72551a; font-weight: 800;">Admin do Sistema</span>
+                {% else %}
+                  <span class="badge" style="background: #e8f3eb; color: #1d653f;">Proprietário / Barbeiro</span>
+                {% endif %}
+                {% if not b.ativo %}<span class="badge inativo">Inativo</span>{% endif %}
+              </div>
+            </td>
+            <td>{{ b.especialidade or '—' }}</td>
+            <td>
+              <small style="display: block; color: var(--text-main);">{{ b.email or 'Sem email' }}</small>
+              <small style="display: block; color: var(--text-muted);">{{ b.telefone or 'Sem telefone' }}</small>
+            </td>
+            <td class="row-actions">
+              <a class="secondary" href="{{ url_for('barbeiro_editar', barbeiro_id=b.id) }}">Editar</a>
+              <form method="post" action="{{ url_for('barbeiro_excluir', barbeiro_id=b.id) }}" onsubmit="return confirm('Excluir ou desativar este usuário?')" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="danger-btn" type="submit">Excluir</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

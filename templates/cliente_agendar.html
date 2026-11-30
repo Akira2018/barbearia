@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Marcar Horário — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Agendamento Online</p>
+    <h1>Marcar Corte de Cabelo</h1>
+    <p class="sub">Escolha o serviço desejado, seu barbeiro de preferência, data e horário.</p>
+  </div>
+  <a class="secondary" href="{{ url_for('cliente_dashboard') }}">Voltar aos meus agendamentos</a>
+</header>
+
+<section class="panel padded" style="max-width: 680px; margin: 0 auto;">
+  {% if cliente_atual %}
+    <div style="background: rgba(227, 181, 87, 0.08); border: 1px solid rgba(227, 181, 87, 0.3); border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem;">
+      <div style="width: 38px; height: 38px; border-radius: 50%; background: #e3b557; color: #101815; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; flex-shrink: 0;">
+        {{ iniciais(cliente_atual.nome) }}
+      </div>
+      <div>
+        <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #9a6e1a; font-weight: 800; display: block;">Cliente Logado</span>
+        <strong style="color: #101815; font-size: 1.05rem;">{{ cliente_atual.nome }}</strong>
+        {% if cliente_atual.telefone %}
+          <span style="color: #66726c; font-size: 0.85rem; margin-left: 0.3rem;">· Tel: {{ cliente_atual.telefone }}</span>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" class="form-grid" id="agendar-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="field full">
+      <label for="servico_id">1. Escolha o Serviço</label>
+      <select id="servico_id" name="servico_id" required onchange="atualizarFormulario()">
+        <option value="">-- Selecione o Serviço --</option>
+        {% for s in servicos %}
+          <option value="{{ s.id }}" {{ 'selected' if servico_id|string == s.id|string else '' }}>
+            {{ s.nome }} ({{ s.duracao_minutos }} min) — {{ s.preco|brl }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="barbeiro_id">2. Escolha o Barbeiro</label>
+      <select id="barbeiro_id" name="barbeiro_id" required onchange="atualizarFormulario()">
+        <option value="">-- Selecione o Barbeiro --</option>
+        {% for b in barbeiros %}
+          <option value="{{ b.id }}" {{ 'selected' if barbeiro_id|string == b.id|string else '' }}>
+            {{ b.nome }} ({{ b.especialidade }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="data">3. Escolha a Data</label>
+      <input id="data" name="data" type="date" min="{{ hoje }}" value="{{ data_sel }}" required onchange="atualizarFormulario()">
+    </div>
+
+    <div class="field full">
+      <label for="hora">4. Escolha o Horário Disponível</label>
+      {% if mensagem_fechado %}
+        <p style="color: #a53c31; background: #f8e9e6; border: 1px solid #f0c4be; padding: 0.85rem 1rem; border-radius: 8px; margin-top: 0.5rem; font-weight: 600;">
+          🚫 {{ mensagem_fechado }}
+        </p>
+      {% elif barbeiro_id and data_sel %}
+        {% if slots_livres %}
+          <div class="slot-grid">
+            {% for slot in slots_livres %}
+              <label class="slot-pill">
+                <input type="radio" name="hora" value="{{ slot }}" {{ 'checked' if hora_sel == slot else '' }} required>
+                <span>{{ slot }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color: #e76f51; background: rgba(231,111,81,0.1); padding: 0.75rem; border-radius: 8px; margin-top: 0.5rem;">
+            ⚠️ Não há horários livres para este barbeiro nesta data. Por favor, selecione outra data ou outro barbeiro.
+          </p>
+        {% endif %}
+      {% else %}
+        <p style="color: var(--text-muted, #8a9992); font-size: 0.9rem; margin-top: 0.5rem;">
+          💡 Selecione o barbeiro e a data acima para visualizar os horários disponíveis.
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="field full">
+      <label for="observacoes">Observações (opcional)</label>
+      <textarea id="observacoes" name="observacoes" rows="2" placeholder="Ex: Prefiro degradê baixo, navalhado nas laterais..."></textarea>
+    </div>
+
+    <div class="form-actions full" style="grid-column: 1 / -1; width: 100%; margin-top: 1.5rem; display: flex; gap: 12px; flex-direction: row; align-items: center; flex-wrap: nowrap;">
+      <a class="secondary" href="{{ url_for('cliente_dashboard') }}" style="flex: 1; max-width: 200px; justify-content: center; text-align: center; white-space: nowrap;">Cancelar</a>
+      <button class="primary" type="submit" style="flex: 2; justify-content: center; text-align: center; white-space: nowrap;" {{ 'disabled' if barbeiro_id and data_sel and not slots_livres else '' }}>
+        Confirmar e Agendar Horário
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+  function atualizarFormulario() {
+    const servicoId = document.getElementById('servico_id').value;
+    const barbeiroId = document.getElementById('barbeiro_id').value;
+    const data = document.getElementById('data').value;
+    
+    let url = new URL(window.location.href);
+    if (servicoId) url.searchParams.set('servico_id', servicoId);
+    if (barbeiroId) url.searchParams.set('barbeiro_id', barbeiroId);
+    if (data) url.searchParams.set('data', data);
+    
+    window.location.href = url.toString();
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Cadastro</p>
+    <h1>Clientes</h1>
+    <p class="sub">Busque por nome ou telefone e acompanhe o histórico de cada cliente.</p>
+  </div>
+  <a class="primary" href="{{ url_for('cliente_novo') }}"><span>+</span> Novo cliente</a>
+</header>
+
+<section class="panel padded">
+  <form class="search" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Nome ou telefone" aria-label="Buscar clientes">
+    <button class="secondary" type="submit">Buscar</button>
+    {% if q %}<a class="secondary" href="{{ url_for('clientes') }}">Limpar</a>{% endif %}
+  </form>
+</section>
+
+<section class="panel" style="margin-top:16px">
+  {% if clientes %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Cliente</th><th>Telefone</th><th>E-mail</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in clientes %}
+        <tr>
+          <td><b>{{ c.nome }}</b></td>
+          <td>{{ c.telefone or '—' }}</td>
+          <td>{{ c.email or '—' }}</td>
+          <td class="row-actions">
+            <a class="secondary" href="{{ url_for('cliente_detalhe', cliente_id=c.id) }}">Ver</a>
+            <a class="secondary" href="{{ url_for('cliente_editar', cliente_id=c.id) }}">Editar</a>
+            <a class="secondary" href="{{ url_for('agendamento_novo', cliente_id=c.id) }}">Agendar</a>
+            <form method="post" action="{{ url_for('cliente_excluir', cliente_id=c.id) }}" style="display:inline;" onsubmit="return confirm('Excluir este cliente?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="danger-btn" type="submit">Excluir</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">{% if q %}Nenhum cliente encontrado para “{{ q }}”.{% else %}Nenhum cliente cadastrado.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

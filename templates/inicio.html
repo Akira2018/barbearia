@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Bem-vindo — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<section class="panel padded" style="background: linear-gradient(135deg, #101815 0%, #17231e 100%); color: #f7f6f1; border: 1px solid rgba(227, 181, 87, 0.35); margin-bottom: 24px;">
+  <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;">
+    <div style="max-width: 620px;">
+      <p class="eyebrow" style="color: #e3b557;">Agendamento Online</p>
+      <h1 style="color: #ffffff; margin-bottom: 10px;">{{ config.nome_barbearia }}</h1>
+      <p style="margin: 0 0 14px; color: #cdd4cf; font-size: 1.02rem;">
+        Escolha seu serviço, barbeiro e horário direto pelo celular em menos de 1 minuto.
+      </p>
+      {% if config.endereco or config.telefone %}
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.88rem; color: #b6c2ba;">
+          {% if config.endereco %}
+            <span>📍 {{ config.endereco }}</span>
+          {% endif %}
+          {% if config.telefone %}
+            <span>📞 {{ config.telefone }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; min-width: 240px; flex: 0 1 280px;">
+      <a class="primary" href="{{ url_for('cadastro') }}" style="justify-content: center; padding: 14px 18px; font-size: 1rem;">
+        Criar conta e agendar
+      </a>
+      <a class="secondary" href="{{ url_for('login') }}" style="justify-content: center; padding: 12px 18px; background: rgba(255,255,255,0.08); color: #ffffff; border-color: rgba(255,255,255,0.25);">
+        Já tenho conta (Entrar)
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="bottom" style="margin-top: 0;">
+  <section class="panel padded">
+    <h2 style="margin-bottom: 14px; color: #101815;">✂️ Serviços Disponíveis</h2>
+    {% if servicos %}
+      <div style="display: grid; gap: 10px;">
+        {% for s in servicos %}
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #edf0eb; border-radius: 10px; background: #fafaf7;">
+            <div>
+              <strong style="display: block; color: #101815;">{{ s.nome }}</strong>
+              <small style="color: #5c6862;">Duração estimada: {{ s.duracao_minutos }} min</small>
+            </div>
+            <strong style="color: #9a6e1a; font-size: 1.05rem; white-space: nowrap;">{{ s.preco|brl }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Consulte os serviços disponíveis após entrar na sua conta.</p>
+    {% endif %}
+  </section>
+
+  <aside class="panel padded">
+    <h2 style="margin-bottom: 14px; color: #101815;">💈 Nossa Equipe &amp; Horários</h2>
+    {% if barbeiros %}
+      <div style="display: grid; gap: 10px; margin-bottom: 18px;">
+        {% for b in barbeiros %}
+          <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #edf0eb; border-radius: 10px;">
+            <div class="avatar">{{ iniciais(b.nome) }}</div>
+            <div>
+              <strong style="display: block; font-size: 0.94rem; color: #101815;">{{ b.nome }}</strong>
+              {% if b.especialidade %}
+                <small style="color: #5c6862;">{{ b.especialidade }}</small>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div style="background: #f4f6f3; border: 1px solid #d8dfd5; border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; color: #3c4a42;">
+      <strong style="display: block; color: #101815; margin-bottom: 4px;">🕒 Funcionamento (09:00 às 19:00)</strong>
+      {% if dias_abertos %}
+        <span>{{ dias_abertos | join(', ') }}</span>
+      {% else %}
+        <span>Consulte os dias disponíveis ao agendar.</span>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

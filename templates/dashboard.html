@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Início{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Operação diária</p>
+    <h1>Painel da barbearia</h1>
+    <p class="sub">{{ data_titulo }}</p>
+  </div>
+  <a class="primary" href="{{ url_for('agendamento_novo', data=dia) }}"><span>+</span> Novo agendamento</a>
+</header>
+
+<section class="metric-grid" aria-label="Resumo do dia">
+  <article class="metric">
+    <p>Agendamentos hoje</p>
+    <strong>{{ total_hoje }}</strong>
+    <span>{{ n_barbeiros }} barbeiro(s) em operação</span>
+  </article>
+  <article class="metric">
+    <p>Horários disponíveis</p>
+    <strong>{{ livres }}</strong>
+    <span>Expediente até 19:00</span>
+  </article>
+  <article class="metric">
+    <p>Faturamento previsto</p>
+    <strong>{{ faturamento|brl }}</strong>
+    <span>Ticket médio: {{ ticket|brl }}</span>
+  </article>
+</section>
+
+<section class="shortcuts">
+  <a class="shortcut" href="{{ url_for('agenda', data=dia) }}">
+    <b>Abrir agenda do dia</b>
+    <span>Grade de 30 minutos por profissional</span>
+  </a>
+  <a class="shortcut" href="{{ url_for('cliente_novo') }}">
+    <b>Cadastrar cliente</b>
+    <span>{{ n_clientes }} cliente(s) na base</span>
+  </a>
+  <a class="shortcut" href="{{ url_for('servicos') }}">
+    <b>Ver serviços</b>
+    <span>{{ n_servicos }} serviço(s) ativo(s)</span>
+  </a>
+</section>
+
+<div class="bottom">
+  <section class="panel upcoming">
+    <h2>Próximos horários</h2>
+    {% if proximos %}
+      {% for a in proximos %}
+        <a class="client" href="{{ url_for('agendamento_editar', agendamento_id=a.id) }}">
+          <div class="avatar">{{ iniciais(a.cliente_nome) }}</div>
+          <div>
+            <b>{{ a.cliente_nome }}</b>
+            <small>{{ a.hora }} · {{ a.servico_nome }} · {{ a.barbeiro_nome }}</small>
+          </div>
+          <span class="price">{{ a.preco|brl }}</span>
+        </a>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Nenhum horário agendado restante para hoje.</p>
+    {% endif %}
+  </section>
+  <aside class="panel tips">
+    <h2>Atenção hoje</h2>
+    {% for titulo, texto in atencao %}
+      <div class="tip"><b>{{ titulo }}</b><p>{{ texto }}</p></div>
+    {% endfor %}
+  </aside>
+</div>
+{% endblock %}

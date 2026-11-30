@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Alterar Senha — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Segurança da Conta</p>
+    <h1>Alterar Senha de Acesso</h1>
+    <p class="sub">Atualize sua senha para manter o acesso à sua conta seguro.</p>
+  </div>
+</header>
+
+<div style="max-width: 480px; margin: 0 auto;">
+  <section class="panel padded" style="border-radius: 14px;">
+    <form method="post" class="form-grid" style="gap: 1.1rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field full">
+        <label for="senha_atual" style="font-weight: 700; color: #3c4a42;">Senha Atual</label>
+        <input id="senha_atual" name="senha_atual" type="password" placeholder="Digite sua senha atual" required autofocus style="border-radius: 8px; padding: 0.75rem 1rem;">
+      </div>
+
+      <div class="field full">
+        <label for="nova_senha" style="font-weight: 700; color: #3c4a42;">Nova Senha</label>
+        <input id="nova_senha" name="nova_senha" type="password" placeholder="Mínimo 6 caracteres" minlength="6" required style="border-radius: 8px; padding: 0.75rem 1rem;">
+      </div>
+
+      <div class="field full">
+        <label for="confirmar_senha" style="font-weight: 700; color: #3c4a42;">Confirmar Nova Senha</label>
+        <input id="confirmar_senha" name="confirmar_senha" type="password" placeholder="Repita a nova senha" minlength="6" required style="border-radius: 8px; padding: 0.75rem 1rem;">
+      </div>
+
+      <div class="form-actions full" style="margin-top: 0.75rem; display: flex; gap: 10px;">
+        <a class="secondary" href="{% if usuario_logado and usuario_logado.tipo == 'barbeiro' %}{{ url_for('dashboard') }}{% else %}{{ url_for('cliente_dashboard') }}{% endif %}" style="flex: 1; text-align: center; justify-content: center;">
+          Voltar
+        </a>
+        <button class="primary" type="submit" style="flex: 2; justify-content: center; text-align: center;">
+          Salvar Nova Senha
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}QR Code de Acesso — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<style>
+  @media print {
+    .side, .mobile-bar, .no-print, .flash-wrap { display: none !important; }
+    body { background: #ffffff !important; }
+    .app { display: block !important; }
+    .split { display: block !important; }
+    .content { padding: 0 !important; max-width: 100% !important; }
+    .qr-print-card {
+      box-shadow: none !important;
+      border: 2px solid #101815 !important;
+      max-width: 520px !important;
+      margin: 24px auto !important;
+      page-break-inside: avoid;
+    }
+  }
+</style>
+
+<header class="page-head no-print">
+  <div>
+    <p class="eyebrow">Divulgação &amp; Acesso de Clientes</p>
+    <h1>QR Code da Barbearia</h1>
+    <p class="sub">Gere, baixe ou imprima o QR Code para os clientes apontarem a câmera do celular e agendarem.</p>
+  </div>
+  <a class="secondary" href="{{ url_for('dashboard') }}">Voltar ao Início</a>
+</header>
+
+{% if eh_local %}
+  <div class="panel padded no-print" style="margin-bottom: 20px; border: 1px solid #e3b557; background: #fff9e6; color: #5c4310;">
+    <strong>⚠️ Atenção — Endereço local detectado ({{ qr_cfg.url_base }})</strong>
+    <p style="margin: 6px 0 0; font-size: 0.9rem;">
+      Um QR Code apontando para <code>127.0.0.1</code> ou <code>localhost</code> abre apenas neste computador.
+      Assim que publicar o sistema na nuvem (Render ou PythonAnywhere), acesse esta tela pelo endereço público
+      ou informe a URL pública no campo abaixo (ex.: <code>https://suabarbearia.pythonanywhere.com</code>) antes de imprimir.
+    </p>
+  </div>
+{% endif %}
+
+<div class="split" style="align-items: start;">
+  <!-- Cartão Visual / Cartaz Imprimível -->
+  <section class="panel padded qr-print-card" style="text-align: center; border: 2px solid rgba(227, 181, 87, 0.45);">
+    <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: #101815; color: #e3b557; font-weight: 800; margin-bottom: 10px;">
+      {{ iniciais(config.nome_barbearia) }}
+    </div>
+    <h2 style="font-size: 1.35rem; color: #101815; margin-bottom: 4px;">{{ config.nome_barbearia }}</h2>
+    <p style="color: #5c6862; font-size: 0.92rem; margin: 0 0 18px;">
+      Aponte a câmera do celular para agendar seu horário online
+    </p>
+
+    <div style="display: inline-block; padding: 14px; background: #ffffff; border: 1px solid #d9ddd5; border-radius: 14px; margin-bottom: 16px;">
+      <img src="{{ qr_svg_data_uri }}" alt="QR Code de acesso para {{ qr_cfg.url_final }}" style="width: 240px; height: 240px; display: block;">
+    </div>
+
+    <div style="background: #f4f6f3; border: 1px solid #d8dfd5; border-radius: 9px; padding: 10px 12px; margin-bottom: 16px; word-break: break-all;">
+      <small style="display: block; color: #5d6a63; font-weight: 700; text-transform: uppercase; font-size: 0.7rem; margin-bottom: 3px;">Link codificado</small>
+      <code id="qr-url-final" style="font-size: 0.88rem; color: #101815; font-weight: 700;">{{ qr_cfg.url_final }}</code>
+    </div>
+
+    {% if config.telefone %}
+      <p style="margin: 0; font-size: 0.84rem; color: #5c6862;">WhatsApp: {{ config.telefone }}</p>
+    {% endif %}
+
+    <div class="no-print" style="display: grid; gap: 10px; margin-top: 18px;">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="secondary" onclick="copiarLinkQr()" style="flex: 1; justify-content: center;">
+          📋 Copiar link
+        </button>
+        <a class="secondary" href="{{ qr_cfg.url_final }}" target="_blank" rel="noopener noreferrer" style="flex: 1; justify-content: center;">
+          🔗 Testar link
+        </a>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a class="primary" href="{{ url_for('qrcode_imagem', formato='png', download=1) }}" style="flex: 1; justify-content: center;">
+          ⬇️ Baixar PNG
+        </a>
+        <a class="secondary" href="{{ url_for('qrcode_imagem', formato='svg', download=1) }}" style="flex: 1; justify-content: center;">
+          ⬇️ Baixar SVG
+        </a>
+      </div>
+      <button type="button" class="secondary" onclick="window.print()" style="width: 100%; justify-content: center;">
+        🖨️ Imprimir cartaz para balcão
+      </button>
+      <p id="copiado-msg" role="status" aria-live="polite" style="display: none; margin: 0; color: #29734e; font-size: 0.85rem; font-weight: 700;">
+        Link copiado para a área de transferência!
+      </p>
+    </div>
+  </section>
+
+  <!-- Formulário de Configuração -->
+  <section class="panel padded no-print">
+    <h2 style="margin-bottom: 8px; color: #101815;">⚙️ Configurar Endereço do QR Code</h2>
+    <p style="font-size: 0.9rem; color: #5c6862; margin: 0 0 18px;">
+      O QR Code é gerado de forma <strong>estática e definitiva</strong> (nunca expira). Se deixar o endereço base em branco, o sistema usa automaticamente o domínio atual ({{ request.url_root.rstrip('/') }}).
+    </p>
+
+    <form method="post" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field full">
+        <label for="url_base">Endereço público do aplicativo (opcional)</label>
+        <input
+          id="url_base"
+          name="url_base"
+          type="url"
+          placeholder="https://suabarbearia.pythonanywhere.com"
+          value="{{ qr_cfg.url_salva }}"
+          aria-describedby="url-base-ajuda"
+        >
+        <small id="url-base-ajuda" style="color: #5c6862; font-size: 0.8rem;">
+          Use <code>https://...</code> ou <code>http://...</code> (sem barra no final). Deixe vazio para usar o endereço detectado automaticamente.
+        </small>
+      </div>
+
+      <div class="field full">
+        <label for="destino">Página que o cliente abre ao ler o QR Code</label>
+        <select id="destino" name="destino">
+          {% for path_opt, label_opt in destinos_validos.items() %}
+            <option value="{{ path_opt }}" {{ 'selected' if qr_cfg.destino == path_opt else '' }}>
+              {{ label_opt }} ({{ path_opt }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-actions full">
+        <button class="primary" type="submit">Salvar e Atualizar QR Code</button>
+      </div>
+    </form>
+
+    <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #edf0eb; font-size: 0.86rem; color: #5c6862;">
+      <strong style="display: block; color: #101815; margin-bottom: 6px;">Dicas para impressão:</strong>
+      <ul style="margin: 0; padding-left: 18px; display: grid; gap: 4px;">
+        <li>Use <strong>Baixar SVG</strong> se for enviar para gráfica ou fazer adesivo/placa (qualidade infinita).</li>
+        <li>Use <strong>Baixar PNG</strong> para compartilhar no WhatsApp, Instagram ou imprimir em casa.</li>
+        <li>Antes de divulgar, teste o link no celular usando a rede 4G/5G (fora do Wi-Fi da barbearia).</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+  async function copiarLinkQr() {
+    const texto = document.getElementById('qr-url-final').textContent.trim();
+    const aviso = document.getElementById('copiado-msg');
+    try {
+      await navigator.clipboard.writeText(texto);
+      aviso.style.display = 'block';
+      setTimeout(() => { aviso.style.display = 'none'; }, 3000);
+    } catch (_e) {
+      window.prompt('Copie o link abaixo:', texto);
+    }
+  }
+</script>
+{% endblock %}

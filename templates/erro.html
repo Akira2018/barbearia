@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Erro {{ codigo }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Algo deu errado</p>
+    <h1>{{ codigo }}</h1>
+    <p class="sub">{{ mensagem }}</p>
+  </div>
+  <a class="primary" href="{{ url_for('inicio') }}">Voltar ao início</a>
+</header>
+{% endblock %}

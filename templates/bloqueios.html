@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Bloqueios & Ausências — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Gestão de Agenda</p>
+    <h1>Bloqueio de Horários & Ausências</h1>
+    <p class="sub">Cadastre períodos de indisponibilidade por viagens, doenças, consultas médicas ou motivos particulares.</p>
+  </div>
+  <a class="secondary" href="{{ url_for('agenda') }}">Voltar à Agenda</a>
+</header>
+
+<div class="split">
+  <section class="panel padded">
+    <h2 style="font-size: 1.15rem; margin-bottom: 1.25rem; color: var(--accent, #e3b557);">🚫 Cadastrar Nova Ausência</h2>
+    <form method="post" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="field">
+        <label for="barbeiro_id">Barbeiro</label>
+        <select id="barbeiro_id" name="barbeiro_id" required>
+          <option value="todos">Todos os barbeiros (Feriado / Barbearia Fechada)</option>
+          {% for b in barbeiros %}
+            <option value="{{ b.id }}">{{ b.nome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="motivo">Motivo da Ausência</label>
+        <input id="motivo" name="motivo" type="text" placeholder="Ex: Viagem, Consulta Médica, Motivo Particular, Doença..." required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="field">
+          <label for="data_inicio">Data Inicial</label>
+          <input id="data_inicio" name="data_inicio" type="date" value="{{ hoje }}" required>
+        </div>
+        <div class="field">
+          <label for="data_fim">Data Final</label>
+          <input id="data_fim" name="data_fim" type="date" value="{{ hoje }}" required>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 0.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; color: #17231e;">
+          <input type="checkbox" id="dia_inteiro" name="dia_inteiro" value="1" checked onchange="toggleHorarios(this)">
+          <strong>Bloquear o dia inteiro (24h)</strong>
+        </label>
+      </div>
+
+      <div id="div-horarios" style="display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 0.5rem;">
+        <div class="field">
+          <label for="hora_inicio">Hora Início</label>
+          <select id="hora_inicio" name="hora_inicio">
+            {% for h in horarios %}
+              <option value="{{ h }}" {{ 'selected' if h == '09:00' else '' }}>{{ h }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="hora_fim">Hora Fim</label>
+          <select id="hora_fim" name="hora_fim">
+            {% for h in horarios %}
+              <option value="{{ h }}" {{ 'selected' if h == '19:00' else '' }}>{{ h }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions" style="margin-top: 1.25rem;">
+        <button class="primary" type="submit" style="width: 100%; justify-content: center;">Salvar Bloqueio de Agenda</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel padded">
+    <h2 style="font-size: 1.15rem; margin-bottom: 1.25rem;">📋 Ausências e Bloqueios Agendados</h2>
+    {% if bloqueios %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Barbeiro</th>
+              <th>Período</th>
+              <th>Motivo</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bloqueios %}
+              <tr>
+                <td><strong>{{ b.data|data_br }}</strong></td>
+                <td>{{ b.barbeiro_nome }}</td>
+                <td>
+                  {% if b.dia_inteiro %}
+                    <span class="badge agendado" style="background: #f8e9e6; color: #a53c31;">Dia Inteiro</span>
+                  {% else %}
+                    {{ b.hora_inicio }} às {{ b.hora_fim }}
+                  {% endif %}
+                </td>
+                <td><em>{{ b.motivo or "Não especificado" }}</em></td>
+                <td>
+                  <form method="post" action="{{ url_for('bloqueio_excluir', bloqueio_id=b.id) }}" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="danger-btn" style="padding: 4px 8px; font-size: 0.8rem;" type="submit" onclick="return confirm('Remover este bloqueio?')">Remover</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <p>Nenhuma ausência ou bloqueio de agenda cadastrado para os próximos dias.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  function toggleHorarios(checkbox) {
+    const div = document.getElementById('div-horarios');
+    div.style.display = checkbox.checked ? 'none' : 'grid';
+  }
+</script>
+{% endblock %}

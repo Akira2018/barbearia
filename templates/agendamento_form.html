@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}{% if modo == 'novo' %}Novo agendamento{% else %}Editar agendamento{% endif %}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Agenda</p>
+    <h1>{% if modo == 'novo' %}Novo agendamento{% else %}Editar agendamento{% endif %}</h1>
+    <p class="sub">{% if modo == 'novo' %}Reserve um horário no expediente das 09:00 às 19:00.{% else %}{{ item.cliente_nome }} · {{ dados.data|data_br }} às {{ dados.hora }}{% endif %}</p>
+  </div>
+  <a class="secondary" href="{{ url_for('agenda', data=dados.data) }}">Voltar à agenda</a>
+</header>
+
+<section class="panel padded" style="max-width: 780px; margin: 0 auto;">
+  <form method="post" class="form-grid" id="form-agendamento">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" id="agendamento_id" value="{{ item.id if modo == 'editar' else '' }}">
+
+    <div class="field full">
+      <label for="cliente_id">Cliente</label>
+      <select id="cliente_id" name="cliente_id" required>
+        <option value="">Selecione o Cliente</option>
+        {% for c in clientes %}
+          <option value="{{ c.id }}" {{ 'selected' if dados.cliente_id|string == c.id|string else '' }}>
+            {{ c.nome }}{% if c.telefone %} · Tel: {{ c.telefone }}{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="servico_id">Serviço</label>
+      <select id="servico_id" name="servico_id" required onchange="carregarHorariosDisponiveis()">
+        <option value="">Selecione o Serviço</option>
+        {% for s in servicos %}
+          <option value="{{ s.id }}" {{ 'selected' if dados.servico_id|string == s.id|string else '' }}>
+            {{ s.nome }} ({{ s.duracao_minutos }} min) — {{ s.preco|brl }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="barbeiro_id">Barbeiro</label>
+      <select id="barbeiro_id" name="barbeiro_id" required onchange="carregarHorariosDisponiveis()">
+        <option value="">Selecione o Barbeiro</option>
+        {% for b in barbeiros %}
+          <option value="{{ b.id }}" {{ 'selected' if dados.barbeiro_id|string == b.id|string else '' }}>
+            {{ b.nome }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="data">Data</label>
+      <input id="data" name="data" type="date" value="{{ dados.data }}" {% if modo == 'novo' %}min="{{ hoje }}"{% endif %} required onchange="carregarHorariosDisponiveis()">
+    </div>
+
+    <div class="field full">
+      <label for="hora_hidden">Horários Disponíveis no Expediente</label>
+      <input type="hidden" id="hora_hidden" name="hora" value="{{ dados.hora }}" required>
+      
+      <div id="mensagem_fechado_container" style="display: {% if slots_info.fechado %}block{% else %}none{% endif %}; margin-top: 6px;">
+        <p id="mensagem_fechado_texto" style="color: #a53c31; background: #f8e9e6; border: 1px solid #f0c4be; padding: 0.85rem 1rem; border-radius: 8px; font-weight: 600; margin: 0;">
+          🚫 {{ slots_info.mensagem if slots_info.fechado else '' }}
+        </p>
+      </div>
+
+      <div id="slots_orientacao" style="display: {% if not slots_info.fechado and not (dados.barbeiro_id and dados.servico_id and dados.data) %}block{% else %}none{% endif %}; margin-top: 6px;">
+        <p style="color: var(--text-muted, #8a9992); font-size: 0.9rem; margin: 0;">
+          💡 Selecione o serviço, barbeiro e data acima para visualizar a grade de horários disponíveis e ocupados.
+        </p>
+      </div>
+
+      <div id="slots_grid" class="slot-grid" style="margin-top: 10px;">
+        {% if not slots_info.fechado and slots_info.slots %}
+          {% for slot in slots_info.slots %}
+            {% if slot.disponivel %}
+              <label class="slot-pill available {{ 'selected' if dados.hora == slot.hora else '' }}" onclick="selecionarHorario('{{ slot.hora }}')">
+                <input type="radio" name="hora_radio" value="{{ slot.hora }}" {{ 'checked' if dados.hora == slot.hora else '' }} onchange="selecionarHorario('{{ slot.hora }}')">
+                <span>{{ slot.hora }}</span>
+              </label>
+            {% else %}
+              <div class="slot-pill {{ slot.status }}" title="{{ slot.motivo }}" style="opacity: 0.55; background: #f2f4f2 !important; border-color: #d2d8d3 !important; cursor: not-allowed; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;">
+                <span style="font-size: 0.95rem; text-decoration: line-through; color: #78857d !important;">{{ slot.hora }}</span>
+                <small style="font-size: 0.65rem; color: #a53c31; line-height: 1; font-weight: 700;">{{ slot.motivo[:15] }}</small>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    {% if modo == 'editar' %}
+    <div class="field full">
+      <label for="status">Status do Agendamento</label>
+      <select id="status" name="status">
+        {% for st in status_opcoes %}
+          <option value="{{ st }}" {{ 'selected' if dados.status == st else '' }}>{{ status_labels[st] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% else %}
+      <input type="hidden" name="status" value="agendado">
+    {% endif %}
+
+    <div class="field full">
+      <label for="observacoes">Observações (opcional)</label>
+      <textarea id="observacoes" name="observacoes" rows="3" placeholder="Anotações do cliente, solicitações especiais, etc.">{{ dados.observacoes }}</textarea>
+    </div>
+
+    <div class="form-actions full" style="display: flex; gap: 10px; flex-direction: row; align-items: center; margin-top: 1.5rem;">
+      <a class="secondary" href="{{ url_for('agenda', data=dados.data) }}" style="flex: 1; justify-content: center; text-align: center;">Voltar</a>
+      <button class="primary" type="submit" id="btn-submit" style="flex: 2; justify-content: center; text-align: center;">
+        {% if modo == 'novo' %}Confirmar agendamento{% else %}Salvar alterações{% endif %}
+      </button>
+    </div>
+  </form>
+
+  {% if modo == 'editar' %}
+    <form method="post" action="{{ url_for('agendamento_status', agendamento_id=item.id) }}" class="form-actions" style="margin-top: 1.25rem; display: flex; gap: 8px; flex-direction: row; align-items: center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ url_for('agenda', data=dados.data) }}">
+      <button class="secondary" name="status" value="concluido" style="flex: 1; justify-content: center;">Marcar concluído</button>
+      <button class="secondary" name="status" value="faltou" style="flex: 1; justify-content: center;">Marcar faltou</button>
+      <button class="danger-btn" name="status" value="cancelado" onclick="return confirm('Cancelar este horário?')" style="flex: 1; justify-content: center;">Cancelar horário</button>
+    </form>
+  {% endif %}
+</section>
+
+<script>
+  function selecionarHorario(hora) {
+    document.getElementById('hora_hidden').value = hora;
+    document.querySelectorAll('.slot-pill.available').forEach(pill => {
+      pill.classList.remove('selected');
+    });
+    const radio = document.querySelector(`input[name="hora_radio"][value="${hora}"]`);
+    if (radio) {
+      radio.checked = true;
+      const label = radio.closest('.slot-pill');
+      if (label) label.classList.add('selected');
+    }
+  }
+
+  async function carregarHorariosDisponiveis() {
+    const barbeiroId = document.getElementById('barbeiro_id').value;
+    const servicoId = document.getElementById('servico_id').value;
+    const data = document.getElementById('data').value;
+    const agendamentoId = document.getElementById('agendamento_id') ? document.getElementById('agendamento_id').value : '';
+    const horaAtual = document.getElementById('hora_hidden').value;
+
+    const msgFechadoContainer = document.getElementById('mensagem_fechado_container');
+    const msgFechadoTexto = document.getElementById('mensagem_fechado_texto');
+    const slotsOrientacao = document.getElementById('slots_orientacao');
+    const slotsGrid = document.getElementById('slots_grid');
+
+    if (!barbeiroId || !servicoId || !data) {
+      if (msgFechadoContainer) msgFechadoContainer.style.display = 'none';
+      if (slotsOrientacao) slotsOrientacao.style.display = 'block';
+      if (slotsGrid) slotsGrid.innerHTML = '';
+      return;
+    }
+
+    if (slotsOrientacao) slotsOrientacao.style.display = 'none';
+    slotsGrid.innerHTML = '<p style="color: var(--text-muted); font-size: 0.88rem;">Carregando horários disponíveis...</p>';
+
+    try {
+      const resp = await fetch(`/api/horarios-disponiveis?barbeiro_id=${barbeiroId}&servico_id=${servicoId}&data=${data}&agendamento_id=${agendamentoId}`);
+      const res = await resp.json();
+
+      if (res.fechado) {
+        if (msgFechadoTexto) msgFechadoTexto.textContent = '🚫 ' + res.mensagem;
+        if (msgFechadoContainer) msgFechadoContainer.style.display = 'block';
+        slotsGrid.innerHTML = '';
+        return;
+      } else {
+        if (msgFechadoContainer) msgFechadoContainer.style.display = 'none';
+      }
+
+      slotsGrid.innerHTML = '';
+      let encontrouSelecionado = false;
+
+      if (!res.slots || res.slots.length === 0) {
+        slotsGrid.innerHTML = '<p style="color: #a53c31;">Nenhum horário disponível no expediente para os parâmetros selecionados.</p>';
+        return;
+      }
+
+      res.slots.forEach(slot => {
+        if (slot.disponivel) {
+          const isSelected = (horaAtual === slot.hora);
+          if (isSelected) encontrouSelecionado = true;
+
+          const label = document.createElement('label');
+          label.className = `slot-pill available ${isSelected ? 'selected' : ''}`;
+          label.onclick = () => selecionarHorario(slot.hora);
+
+          label.innerHTML = `
+            <input type="radio" name="hora_radio" value="${slot.hora}" ${isSelected ? 'checked' : ''} onchange="selecionarHorario('${slot.hora}')">
+            <span>${slot.hora}</span>
+          `;
+          slotsGrid.appendChild(label);
+        } else {
+          const div = document.createElement('div');
+          div.className = `slot-pill ${slot.status}`;
+          div.title = slot.motivo;
+          div.style.cssText = 'opacity: 0.55; background: #f2f4f2 !important; border-color: #d2d8d3 !important; cursor: not-allowed; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px;';
+          
+          let subTexto = slot.motivo.length > 15 ? slot.motivo.substring(0, 15) + '...' : slot.motivo;
+          div.innerHTML = `
+            <span style="font-size: 0.95rem; text-decoration: line-through; color: #78857d !important;">${slot.hora}</span>
+            <small style="font-size: 0.65rem; color: #a53c31; line-height: 1; font-weight: 700;">${subTexto}</small>
+          `;
+          slotsGrid.appendChild(div);
+        }
+      });
+
+      if (!encontrouSelecionado) {
+        const primeiroLivre = res.slots.find(s => s.disponivel);
+        if (primeiroLivre) {
+          selecionarHorario(primeiroLivre.hora);
+        } else {
+          document.getElementById('hora_hidden').value = '';
+        }
+      }
+
+    } catch (e) {
+      console.error(e);
+      slotsGrid.innerHTML = '<p style="color: #a53c31;">Erro ao carregar horários. Tente recarregar a página.</p>';
+    }
+  }
+</script>
+{% endblock %}

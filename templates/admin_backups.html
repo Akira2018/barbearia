@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Backups do Banco de Dados — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head" style="margin-bottom: 12px;">
+  <div>
+    <p class="eyebrow" style="margin-bottom: 2px;">Administração do Sistema</p>
+    <h1 style="font-size: 1.65rem;">Gerenciamento de Backups</h1>
+    <p class="sub" style="margin-top: 2px; font-size: 0.85rem;">Crie cópias de segurança do banco de dados, restaure backups anteriores e controle seus arquivos.</p>
+  </div>
+</header>
+
+<style>
+  .backup-table th { padding: 6px 10px !important; font-size: 0.72rem !important; }
+  .backup-table td { padding: 5px 10px !important; font-size: 0.82rem !important; }
+  .backup-table .row-actions button,
+  .backup-table .row-actions a {
+    padding: 3px 8px !important;
+    font-size: 0.75rem !important;
+    min-height: 26px !important;
+    line-height: 1 !important;
+  }
+</style>
+
+<div class="split" style="gap: 1.2rem;">
+  <!-- Painel de Ações Rápidas -->
+  <section class="panel padded" style="flex: 1; padding: 14px 16px;">
+    <h2 style="font-size: 1.05rem; color: #101815; margin-bottom: 0.75rem;">⚡ Ações de Backup</h2>
+    
+    <!-- Botão de Criar Backup -->
+    <div style="background: rgba(227, 181, 87, 0.08); border: 1px solid rgba(227, 181, 87, 0.3); padding: 0.85rem; border-radius: 9px; margin-bottom: 0.85rem;">
+      <h3 style="font-size: 0.9rem; color: #9a6e1a; margin-bottom: 0.25rem; font-weight: 800;">📦 Gerar Novo Backup</h3>
+      <p style="font-size: 0.8rem; color: #5c6862; margin-bottom: 0.6rem; line-height: 1.3;">Cria uma cópia idêntica do banco de dados atual no servidor.</p>
+      <form method="post" action="{{ url_for('admin_backup_criar') }}" style="margin: 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="primary" type="submit" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 8px 12px; font-size: 0.85rem;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Criar Backup Agora
+        </button>
+      </form>
+    </div>
+
+    <!-- Form de Upload de Backup -->
+    <div style="background: #ffffff; border: 1px solid var(--border, #e0e4df); padding: 0.85rem; border-radius: 9px;">
+      <h3 style="font-size: 0.9rem; color: #101815; margin-bottom: 0.25rem; font-weight: 800;">📤 Importar Arquivo de Backup (.db)</h3>
+      <p style="font-size: 0.8rem; color: #5c6862; margin-bottom: 0.6rem; line-height: 1.3;">Envie um arquivo de banco de dados externo (.db) para a lista de backups.</p>
+      <form method="post" action="{{ url_for('admin_backup_upload') }}" enctype="multipart/form-data" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field full">
+          <input type="file" name="arquivo_db" accept=".db" required style="font-size: 0.8rem; padding: 6px 8px;">
+        </div>
+        <div class="form-actions full" style="margin-top: 0.4rem;">
+          <button class="secondary" type="submit" style="width: 100%; padding: 8px 12px; font-size: 0.85rem;">Enviar Arquivo de Backup</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Lista de Backups Armazenados -->
+  <section class="panel padded" style="flex: 2; padding: 14px 16px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <h2 style="font-size: 1.05rem; color: #101815; margin: 0;">🗂️ Arquivos de Backup ({{ total }}/{{ max_backups }})</h2>
+    </div>
+
+    <div style="background: #f4f6f3; border: 1px solid #d8dfd5; padding: 0.5rem 0.75rem; border-radius: 7px; margin-bottom: 0.6rem; font-size: 0.78rem; color: #4a5750; line-height: 1.35;">
+      ℹ️ O sistema armazena no máximo <strong>{{ max_backups }} arquivos</strong> de backup. Ao criar um novo backup após atingir o limite, a cópia mais antiga é removida automaticamente.
+    </div>
+
+    <div class="table-wrap">
+      <table class="backup-table">
+        <thead>
+          <tr>
+            <th>Nome do Arquivo</th>
+            <th>Data e Hora</th>
+            <th>Tamanho</th>
+            <th style="text-align: right;">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if backups %}
+            {% for b in backups %}
+              <tr>
+                <td>
+                  <strong style="color: #101815; font-size: 0.82rem; font-family: monospace;">{{ b.filename }}</strong>
+                </td>
+                <td style="color: #4a5750; font-size: 0.8rem;">{{ b.data_formatada }}</td>
+                <td style="color: #4a5750; font-size: 0.8rem;">{{ b.tamanho }}</td>
+                <td class="row-actions" style="text-align: right;">
+                  <form method="post" action="{{ url_for('admin_backup_restaurar', filename=b.filename) }}" style="display: inline;" onsubmit="return confirm('⚠️ ATENÇÃO: Restaurar este backup irá sobrescrever TODOS os dados atuais do sistema pelo estado deste arquivo. Deseja continuar?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="primary" type="submit" style="background: #2e7d32;">Restaurar</button>
+                  </form>
+                  <a class="secondary" href="{{ url_for('admin_backup_download', filename=b.filename) }}">Baixar</a>
+                  <form method="post" action="{{ url_for('admin_backup_excluir', filename=b.filename) }}" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir este arquivo de backup?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="danger-btn" type="submit">Excluir</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                Nenhum backup encontrado. Clique no botão ao lado para gerar o primeiro backup do sistema.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

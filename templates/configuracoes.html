@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Configurações — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Administração</p>
+    <h1>⚙️ Configurações do Estabelecimento</h1>
+    <p class="sub">Gerencie os dias de funcionamento, folgas da equipe e parâmetros de agendamento.</p>
+  </div>
+  <a class="secondary" href="{{ url_for('dashboard') }}">Voltar ao Início</a>
+</header>
+
+<div style="max-width: 760px; margin: 0 auto;">
+  <form method="post" class="panel padded">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <h2 style="font-size: 1.15rem; color: var(--accent, #e3b557); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      📅 Dias de Funcionamento & Folgas Semanais
+    </h2>
+    <p style="font-size: 0.88rem; color: var(--text-muted, #8a9992); margin-bottom: 1.25rem;">
+      Marque os dias da semana em que a barbearia <strong>ABRE</strong> para atendimento. Os dias desmarcados serão tratados automaticamente como <strong>Folga / Fechado</strong> e não permitirão agendamentos online.
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 2rem; background: rgba(0,0,0,0.15); padding: 1rem; border-radius: 10px; border: 1px solid var(--border, #2a3a33);">
+      {% for d in dias_semana_lista %}
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-weight: 600; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.03);">
+          <input type="checkbox" name="dias_abertos" value="{{ d.id }}" {{ 'checked' if d.id in dias_abertos_atuais else '' }} style="width: 18px; height: 18px; accent-color: var(--accent, #e3b557);">
+          <span>{{ d.nome }}</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <h2 style="font-size: 1.15rem; color: var(--accent, #e3b557); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      ⏱️ Regras de Agendamento Online
+    </h2>
+    <p style="font-size: 0.88rem; color: var(--text-muted, #8a9992); margin-bottom: 1rem;">
+      Defina a antecedência mínima necessária para clientes realizarem novos agendamentos para o mesmo dia.
+    </p>
+
+    <div class="field" style="margin-bottom: 2rem; max-width: 320px;">
+      <label for="antecedencia_minutos">Antecedência Mínima (em minutos)</label>
+      <input id="antecedencia_minutos" name="antecedencia_minutos" type="number" min="0" step="15" value="{{ config_dict.get('antecedencia_minutos', '60') }}" required>
+      <small style="color: var(--text-muted, #8a9992); margin-top: 4px; display: block;">Ex: 60 minutos = 1 hora de antecedência mínima.</small>
+    </div>
+
+    <h2 style="font-size: 1.15rem; color: var(--accent, #e3b557); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      💈 Dados do Estabelecimento
+    </h2>
+    
+    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 2rem;">
+      <div class="field">
+        <label for="nome_barbearia">Nome da Barbearia</label>
+        <input id="nome_barbearia" name="nome_barbearia" type="text" value="{{ config_dict.get('nome_barbearia', 'Barbearia Tripodi') }}" required>
+      </div>
+      <div class="field">
+        <label for="proprietario">Proprietário / Responsável</label>
+        <input id="proprietario" name="proprietario" type="text" value="{{ config_dict.get('proprietario', 'Valmir Tripodi') }}" required>
+      </div>
+      <div class="field">
+        <label for="telefone">Telefone / WhatsApp</label>
+        <input id="telefone" name="telefone" type="text" value="{{ config_dict.get('telefone', '(14) 99734-9798') }}" required>
+      </div>
+      <div class="field full">
+        <label for="endereco">Endereço Completo</label>
+        <input id="endereco" name="endereco" type="text" value="{{ config_dict.get('endereco', '') }}" required>
+      </div>
+    </div>
+
+    <div class="form-actions" style="display: flex; gap: 12px; justify-content: flex-end;">
+      <a class="secondary" href="{{ url_for('dashboard') }}">Cancelar</a>
+      <button class="primary" type="submit" style="padding: 0.75rem 1.75rem; font-weight: 700;">💾 Salvar Configurações</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Serviços{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Catálogo</p>
+    <h1>Serviços</h1>
+    <p class="sub">Nome, duração em minutos e preço. A duração entra no cálculo de conflito da agenda.</p>
+  </div>
+</header>
+
+<div class="split">
+  <section class="panel padded">
+    <h2>{% if editar %}Editar serviço{% else %}Novo serviço{% endif %}</h2>
+    <form method="post" class="inline-form" style="margin-top:16px" action="{% if editar %}{{ url_for('servico_editar', servico_id=editar.id) }}{% else %}{{ url_for('servicos') }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" required minlength="2" value="{{ editar.nome if editar else '' }}">
+      </div>
+      <div class="field">
+        <label for="duracao_minutos">Duração (minutos)</label>
+        <input id="duracao_minutos" name="duracao_minutos" type="number" min="15" max="240" step="15" required value="{{ editar.duracao_minutos if editar else 30 }}">
+      </div>
+      <div class="field">
+        <label for="preco">Preço (R$)</label>
+        <input id="preco" name="preco" type="number" min="1" step="0.01" required value="{{ editar.preco if editar else '' }}">
+      </div>
+      {% if editar %}
+      <div class="field">
+        <label for="ativo">Situação</label>
+        <select id="ativo" name="ativo">
+          <option value="1" {{ 'selected' if editar.ativo else '' }}>Ativo</option>
+          <option value="0" {{ 'selected' if not editar.ativo else '' }}>Inativo</option>
+        </select>
+      </div>
+      {% endif %}
+      <div class="form-actions" style="margin-top: 1rem; display: flex; gap: 10px; flex-direction: row; align-items: center;">
+        <button class="primary" type="submit" style="flex: 2; justify-content: center; text-align: center;">Salvar</button>
+        {% if editar %}<a class="secondary" href="{{ url_for('servicos') }}" style="flex: 1; justify-content: center; text-align: center;">Cancelar</a>{% endif %}
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Serviço</th><th>Duração</th><th>Preço</th><th></th></tr></thead>
+        <tbody>
+          {% for s in servicos %}
+          <tr>
+            <td>
+              <b>{{ s.nome }}</b>
+              {% if not s.ativo %}<span class="badge inativo">Inativo</span>{% endif %}
+            </td>
+            <td>{{ s.duracao_minutos }} min</td>
+            <td>{{ s.preco|brl }}</td>
+            <td class="row-actions">
+              <a class="secondary" href="{{ url_for('servico_editar', servico_id=s.id) }}">Editar</a>
+              <form method="post" action="{{ url_for('servico_excluir', servico_id=s.id) }}" onsubmit="return confirm('Excluir ou desativar este serviço?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button class="danger-btn" type="submit">Excluir</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

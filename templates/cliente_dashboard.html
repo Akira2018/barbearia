@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Meus Agendamentos — {{ config.nome_barbearia }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Área do Cliente</p>
+    <h1>Olá, {{ cliente.nome if cliente else usuario_logado.nome }}! 👋</h1>
+    <p class="sub">Acompanhe seus horários de corte marcados ou faça um novo agendamento.</p>
+  </div>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+    <a class="secondary" href="{{ url_for('alterar_senha') }}" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Alterar Senha
+    </a>
+    <a class="primary" href="{{ url_for('cliente_agendar') }}" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14m-7-7h14"/></svg>
+      Novo Agendamento
+    </a>
+  </div>
+</header>
+
+<section class="panel padded" style="margin-bottom: 2rem;">
+  <h2 style="font-size: 1.25rem; margin-bottom: 1rem; color: #101815;">✂️ Horários Agendados</h2>
+  {% if futuros %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
+      {% for a in futuros %}
+        <div style="background: #ffffff; border: 2px solid #e3b557; border-radius: 12px; padding: 1.25rem; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; border-bottom: 1px solid #f0f0f0; padding-bottom: 0.5rem;">
+            <div>
+              <span style="font-size: 0.85rem; color: #9a6e1a; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">{{ a.servico_nome }}</span>
+              <h3 style="font-size: 1.15rem; margin: 0.2rem 0; color: #101815; font-weight: 800;">📅 {{ a.data|data_br }} às ⏰ {{ a.hora }}</h3>
+            </div>
+            <span class="badge {{ a.status }}">{{ status_labels[a.status] }}</span>
+          </div>
+
+          <div style="font-size: 0.95rem; color: #3c4a42; margin-bottom: 1rem;">
+            <p style="margin: 0.35rem 0; color: #17231e;">👨‍🦱 <strong style="color: #5c6862;">Barbeiro:</strong> <strong>{{ a.barbeiro_nome }}</strong></p>
+            <p style="margin: 0.35rem 0; color: #17231e;">⏱️ <strong style="color: #5c6862;">Duração:</strong> {{ a.duracao_minutos }} minutos</p>
+            <p style="margin: 0.35rem 0; color: #17231e;">💵 <strong style="color: #5c6862;">Valor:</strong> <strong style="color: #bc8f36; font-size: 1.05rem;">{{ a.preco|brl }}</strong></p>
+            {% if a.observacoes %}
+              <p style="margin: 0.35rem 0; font-style: italic; color: #66726c;">📝 {{ a.observacoes }}</p>
+            {% endif %}
+          </div>
+
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #f0f0f0;">
+            <a class="secondary" href="{{ url_for('agendamento_confirmado', agendamento_id=a.id) }}" style="flex: 1; text-align: center; font-size: 0.85rem; justify-content: center;">📱 Ver / WhatsApp</a>
+            <form method="post" action="{{ url_for('agendamento_cancelar_cliente', agendamento_id=a.id) }}" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="danger-btn" type="submit" onclick="return confirm('Tem certeza que deseja cancelar este agendamento?')" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;">Cancelar</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div style="text-align: center; padding: 2.5rem 1rem; color: #66726c; border: 2px dashed #d9ddd5; border-radius: 12px; background: #ffffff;">
+      <p style="font-size: 1.1rem; margin-bottom: 1rem; color: #17231e; font-weight: 600;">Você não tem nenhum corte agendado para os próximos dias.</p>
+      <a class="primary" href="{{ url_for('cliente_agendar') }}">Agendar meu corte agora</a>
+    </div>
+  {% endif %}
+</section>
+
+{% if historico %}
+<section class="panel padded">
+  <h2 style="font-size: 1.1rem; margin-bottom: 1rem; color: #5d6a63;">📜 Histórico de Atendimentos</h2>
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 1px solid #edf0eb; color: #5d6a63;">
+          <th style="padding: 0.75rem;">Data / Hora</th>
+          <th style="padding: 0.75rem;">Serviço</th>
+          <th style="padding: 0.75rem;">Barbeiro</th>
+          <th style="padding: 0.75rem;">Valor</th>
+          <th style="padding: 0.75rem;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in historico %}
+          <tr style="border-bottom: 1px solid #edf0eb;">
+            <td style="padding: 0.75rem;"><strong style="color: #101815;">{{ h.data|data_br }}</strong> às {{ h.hora }}</td>
+            <td style="padding: 0.75rem; color: #17231e;">{{ h.servico_nome }}</td>
+            <td style="padding: 0.75rem; color: #17231e;">{{ h.barbeiro_nome }}</td>
+            <td style="padding: 0.75rem; color: #17231e; font-weight: 700;">{{ h.preco|brl }}</td>
+            <td style="padding: 0.75rem;"><span class="badge {{ h.status }}">{{ status_labels[h.status] }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

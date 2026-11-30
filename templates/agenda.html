@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Agenda{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Agenda</p>
+    <h1>Agenda da barbearia</h1>
+    <p class="sub">{{ data_titulo }} · {{ total }} atendimento(s) · {{ faturamento|brl }}</p>
+  </div>
+  <a class="primary" href="{{ url_for('agendamento_novo', data=dia) }}"><span>+</span> Novo agendamento</a>
+</header>
+
+<section class="panel">
+  <div class="schedule-head">
+    <h2>Grade do dia</h2>
+    <div class="calendar-nav">
+      <a class="icon-btn" href="{{ url_for('agenda', data=anterior, barbeiro_id=barbeiro_filtro) }}" aria-label="Dia anterior">‹</a>
+      <b>{{ dia|data_br }}</b>
+      <a class="icon-btn" href="{{ url_for('agenda', data=proximo, barbeiro_id=barbeiro_filtro) }}" aria-label="Dia seguinte">›</a>
+      <a class="icon-btn" href="{{ url_for('agenda', data=hoje) }}" title="Hoje" style="font-size:.78rem;font-weight:750;padding:0 10px;">Hoje</a>
+      <form method="get" class="filter">
+        <input type="hidden" name="data" value="{{ dia }}">
+        <select name="barbeiro_id" onchange="this.form.submit()">
+          <option value="">Todos os barbeiros</option>
+          {% for b in barbeiros %}
+            <option value="{{ b.id }}" {{ 'selected' if barbeiro_filtro == b.id else '' }}>{{ b.nome }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+  <div class="schedule-wrap">
+    <div class="schedule" style="--cols: {{ colunas|length or 1 }}">
+      <div class="schedule-cols">
+        <span></span>
+        {% for b in colunas %}
+          <span>{{ b.nome }}</span>
+        {% endfor %}
+        {% if not colunas %}
+          <span>Nenhum barbeiro ativo</span>
+        {% endif %}
+      </div>
+      {% for slot in slots %}
+        <div class="schedule-row">
+          <div class="time">{{ slot }}</div>
+          {% for b in colunas %}
+            {% set cell = grade[slot][b.id] %}
+            <div class="cell">
+              {% if cell.tipo == 'inicio' %}
+                <a class="appointment {{ cell.item.status }}" href="{{ url_for('agendamento_editar', agendamento_id=cell.item.id) }}">
+                  <div>
+                    <b>{{ cell.item.cliente_nome }}</b>
+                    <small>{{ cell.item.servico_nome }} · {{ cell.item.duracao_minutos }} min</small>
+                  </div>
+                  <span class="status">{{ status_labels[cell.item.status] }}</span>
+                </a>
+              {% elif cell.tipo == 'ocupado' %}
+                <div class="busy-bar {{ cell.item.status }}" title="Em andamento"></div>
+              {% elif cell.tipo == 'bloqueado' %}
+                <div class="appointment cancelado" style="background: #fdf3f2; border-left-color: #d9534f; opacity: 0.9;" title="{{ cell.item.motivo }}">
+                  <div>
+                    <b style="color: #c9302c;">🚫 Ausente</b>
+                    <small style="color: #777;">{{ cell.item.motivo }}</small>
+                  </div>
+                  <span class="status" style="color: #c9302c;">Bloqueado</span>
+                </div>
+              {% else %}
+                <a class="empty-slot" href="{{ url_for('agendamento_novo', data=dia, hora=slot, barbeiro_id=b.id) }}">+ {{ slot }}</a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
